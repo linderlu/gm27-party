@@ -1,0 +1,11 @@
+{
+  "name": "gm27-party",
+  "private": true,
+  "version": "2.0.0",
+  "description": "GM27기 2026 연말 모임 파티 게임 (정적 HTML/CSS/JS + Vercel 접근 제한·클라우드 저장)",
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^4.0.0"
+  }
+}
