@@ -1,4 +1,50 @@
-# GM27기 2026 연말 모임 — 오프라인 파티 게임
+# GM27기 2026 연말 모임 — 파티 게임 웹사이트
+
+- **배포 주소**: https://gm27-party.vercel.app (비밀번호로 보호됨)
+- **저장소**: github.com/linderlu/gm27-party (비공개) — `main`에 반영되면 Vercel이 자동 배포
+- **오프라인**: 저장소를 내려받아 `index.html`을 더블클릭해도 그대로 실행됨 (접근 제한·클라우드 저장만 빠짐)
+
+## 접근 제한과 비밀번호
+
+| 구분 | 어디에 저장 | 용도 |
+|---|---|---|
+| `SITE_PASSWORD` | Vercel › gm27-party › Settings › Environment Variables | 사이트 입장. 모든 페이지·사진·폰트·데이터·API가 이 비밀번호 없이는 401 |
+| `ADMIN_PASSWORD` | 같은 곳 | 디자인 편집기에서 **클라우드에 저장**할 때만 필요 |
+
+- 비밀번호는 코드나 저장소에 들어 있지 않습니다. 바꾸려면 Vercel 환경변수를 수정한 뒤 **Redeploy** 하세요.
+- 입장 후 30일 동안 같은 브라우저에서는 다시 묻지 않습니다.
+- 개별 배포 주소(…-linderlu1.vercel.app)는 Vercel 로그인까지 추가로 요구됩니다.
+- 무료(Hobby) 플랜만 사용합니다: Routing Middleware(`middleware.js`) + 비공개 Vercel Blob.
+
+## 첫 화면 디자인 편집 (D 키)
+
+어느 화면에서든 **D** → 첫 화면 위에 편집 패널이 열립니다. 모든 변경은 실시간 미리보기.
+- 사진·제목·버튼은 화면에서 직접 드래그
+- 사진 업로드/교체, 확대, 위치, 밝기, 흑백/컬러, 그라데이션 농도·높이
+- 타이틀 문구·폰트(손글씨 4종·고딕·명조)·크기·색·자간·위치, 버튼 색·크기·위치, 애니메이션 ON/OFF
+- **저장하기**: 이 브라우저에 저장 + 관리자 비밀번호를 넣으면 클라우드(비공개 Blob)에도 저장 → 다른 컴퓨터에서 열어도 같은 디자인
+- **취소**: 편집 전으로 되돌림 · **기본값 복원**: 기본 디자인으로 (저장해야 반영)
+- 패널을 닫으면 편집 UI는 완전히 사라집니다.
+
+## 코드 구조 (디자인과 게임 로직 분리)
+
+```
+index.html            진입점
+style.css             게임·메뉴·설정 화면 스타일
+app.js                게임 로직 전체 (6개 게임, 팀, 점수판, 설정, 단축키)
+css/opening.css       첫 화면 + 디자인 편집기 스타일
+js/design-store.js    첫 화면 디자인 값 저장 (로컬 + 클라우드)
+js/opening.js         첫 화면 렌더링
+js/design-editor.js   D 키 디자인 편집 패널
+middleware.js         사이트 비밀번호 보호 (Vercel에서만 동작)
+api/design.js         디자인·사진 클라우드 저장 API (비공개 Blob)
+assets/group-photo.jpg 기본 단체사진
+data/                 게임별 문제 데이터
+```
+
+---
+
+# 게임 사용 설명
 
 노트북을 TV에 HDMI로 연결하고, 진행자 한 명이 노트북으로 조작하는 오프라인 파티 게임입니다.
 서버·로그인·인터넷·외부 API 없이 **`index.html` 더블클릭**만으로 실행됩니다. (Chrome · Edge · Safari · Whale, Mac/Windows)
@@ -16,8 +62,8 @@
 
 ## 2. 첫 화면 단체사진
 
-- **방법 A (기본 사진으로 넣기)**: 단체사진 파일 이름을 `group-photo.jpg`로 바꿔 `assets/` 폴더에 넣으면 자동으로 첫 화면 배경이 됩니다.
-- **방법 B (화면에서 교체)**: 오른쪽 위 ⚙ 설정 › **첫 화면** › 📷 사진 업로드 (JPG·JPEG·PNG·WEBP).
+- 기본 사진은 `assets/group-photo.jpg` 입니다.
+- 화면에서 교체: **D** 키 › 디자인 편집기 › 📷 사진 업로드 (JPG·JPEG·PNG·WEBP).
   - 가로/세로 위치, 확대 비율, 밝기, 흑백 필터를 조절할 수 있습니다.
   - 업로드한 사진과 설정은 브라우저 IndexedDB에 저장되어 새로고침·재실행 후에도 유지됩니다.
   - **원본 사진으로 초기화** 버튼으로 `assets/group-photo.jpg`로 되돌아갑니다.
@@ -66,6 +112,7 @@
 | F | 전체화면 |
 | M | 사운드 ON/OFF |
 | ESC | 전체화면 해제 후 게임 선택 화면으로 (창이 열려 있으면 창 닫기) |
+| D | 첫 화면 디자인 편집기 |
 
 텍스트 입력 중에는 게임 단축키가 동작하지 않습니다. 한글 입력 상태에서도 단축키가 동작합니다.
 
@@ -93,7 +140,7 @@ GM27-PARTY/
   style.css           디자인
   app.js              전체 기능
   assets/
-    group-photo.jpg   ← 단체사진을 이 이름으로 넣으세요 (현재 비어 있음)
+    group-photo.jpg   기본 단체사진
     fonts/            Pretendard(Medium/Bold/ExtraBold/Black), Gmarket Sans Bold
   data/               게임별 문제 데이터 (일반 JS 파일 → file://에서도 CORS 문제 없음)
     lyrics-template.csv  가사 CSV 등록 양식

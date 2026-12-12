@@ -1,0 +1,99 @@
+/* =========================================================
+ * GM27 첫 화면 (오프닝) 디자인 — 게임 화면 스타일(style.css)과 분리
+ * 값(위치·크기·색)은 디자인 편집기(D 키)에서 CSS 변수로 주입된다.
+ * ========================================================= */
+@font-face{font-family:"NanumBrush";src:url(../assets/fonts/NanumBrushScript-Regular.woff2) format("woff2");font-display:block}
+@font-face{font-family:"NanumPen";src:url(../assets/fonts/NanumPenScript-Regular.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Gaegu";font-weight:700;src:url(../assets/fonts/Gaegu-Bold.woff2) format("woff2");font-display:block}
+@font-face{font-family:"GowunBatang";font-weight:700;src:url(../assets/fonts/GowunBatang-Bold.woff2) format("woff2");font-display:block}
+
+.op2{background:var(--op-bg,#000);overflow:hidden}
+.op2-photo{position:absolute;inset:0;overflow:hidden;opacity:0;animation:op2Fade 1.8s .05s ease-out forwards}
+.op2-ken{position:absolute;inset:0;transform-origin:50% 30%;animation:op2Ken 20s .05s linear forwards}
+.op2-ken img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.op2-grad{position:absolute;left:0;right:0;bottom:0;height:var(--gh,40%);pointer-events:none;
+  background:linear-gradient(to top,rgba(0,0,0,var(--go,.94)) 0%,rgba(0,0,0,var(--go,.94)) 52%,rgba(0,0,0,calc(var(--go,.94) * .78)) 68%,rgba(0,0,0,calc(var(--go,.94) * .4)) 85%,rgba(0,0,0,0) 100%)}
+.op2-grain{position:absolute;inset:-80px;pointer-events:none;opacity:.08;mix-blend-mode:overlay;animation:op2Grain .9s steps(5) infinite}
+
+.op2-title{position:absolute;left:var(--tx,50%);top:var(--ty,75%);translate:-50% -50%;text-align:center;white-space:nowrap;z-index:2}
+.op2-t1{font-family:var(--f1);font-weight:var(--w1,400);font-size:var(--s1,160px);color:var(--c1,#FFDA65);line-height:var(--lh1,.95);
+  text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 40px rgba(0,0,0,.7);opacity:0;animation:op2Rise 1.2s .8s cubic-bezier(.2,.7,.15,1) forwards}
+.op2-t2{font-family:var(--f2);font-weight:var(--w2,500);font-size:var(--s2,54px);color:var(--c2,#FFF9EB);letter-spacing:var(--ls2,.14em);
+  margin-top:10px;padding-left:var(--ls2,.14em);text-shadow:0 3px 18px rgba(0,0,0,.6);opacity:0;animation:op2Rise 1.1s 1.3s cubic-bezier(.2,.7,.15,1) forwards}
+
+.op2-btn{position:absolute;left:var(--bx,50%);top:var(--by,91%);width:var(--bw,300px);height:var(--bh,80px);translate:-50% -50%;z-index:3;
+  border-radius:999px;background:var(--bb,#FFDA65);color:var(--bc,#111);font-family:"Pretendard",sans-serif;font-weight:800;
+  font-size:calc(var(--bh,80px) * .38);letter-spacing:.02em;box-shadow:0 10px 30px rgba(0,0,0,.35);
+  opacity:0;animation:op2BtnIn .9s 1.8s ease forwards;transition:scale .28s cubic-bezier(.2,.8,.2,1.2),box-shadow .28s,filter .2s;cursor:pointer}
+.op2-btn:hover{scale:1.06;box-shadow:0 14px 44px rgba(255,218,101,.38)}
+.op2-btn:active{scale:.98}
+
+@keyframes op2Fade{from{opacity:0}to{opacity:1}}
+@keyframes op2Ken{from{transform:scale(1)}to{transform:scale(1.03)}}
+@keyframes op2Rise{from{opacity:0;transform:translateY(22px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes op2BtnIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes op2Grain{0%{transform:translate(0,0)}20%{transform:translate(-24px,16px)}40%{transform:translate(20px,-28px)}60%{transform:translate(-12px,30px)}80%{transform:translate(28px,8px)}100%{transform:translate(0,0)}}
+
+/* 애니메이션 OFF */
+.op2.noanim .op2-photo,.op2.noanim .op2-t1,.op2.noanim .op2-t2,.op2.noanim .op2-btn{animation:none;opacity:1}
+.op2.noanim .op2-ken{animation:none}
+.op2.replay *{animation:none!important}
+
+/* 사진이 없을 때 */
+.op2.no-photo .op2-photo{background:radial-gradient(ellipse at 50% 35%,#2a2a2a,#000 70%)}
+
+/* 첫 화면에서는 게임 UI(HUD·단축키 안내)를 숨긴다. 마우스를 움직이면 잠깐 나타남 */
+body[data-screen="opening"] #hints{display:none}
+body[data-screen="opening"] #hud{opacity:0;transition:opacity .4s;pointer-events:none}
+body[data-screen="opening"].hud-peek #hud{opacity:1;pointer-events:auto}
+
+/* 셔터 플래시 전환 */
+.shutter{position:absolute;inset:0;z-index:95;pointer-events:none;background:#fff;animation:shutter .62s ease-out forwards}
+@keyframes shutter{0%{opacity:0}9%{opacity:1}22%{opacity:1}100%{opacity:0}}
+.menu-pop{animation:menuPop .55s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes menuPop{from{transform:scale(1.06);filter:saturate(1.6) brightness(1.2)}to{transform:none;filter:none}}
+
+/* ---------------- 디자인 편집기 (D) ---------------- */
+.op2.editing .op2-title,.op2.editing .op2-btn{outline:2px dashed rgba(255,218,101,.7);outline-offset:10px;cursor:move}
+.op2.editing .op2-photo{cursor:grab}
+.op2.editing.dragging .op2-photo{cursor:grabbing}
+.op2.editing .op2-btn:hover{scale:1}
+#design-editor{position:absolute;top:0;bottom:0;right:0;width:600px;z-index:60;background:rgba(14,14,20,.95);backdrop-filter:blur(10px);
+  box-shadow:-20px 0 60px rgba(0,0,0,.5);display:flex;flex-direction:column;font-family:"Pretendard",sans-serif;color:#fff;transition:transform .3s}
+#design-editor.left{right:auto;left:0;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+#design-editor.collapsed{transform:translateX(calc(100% - 64px))}
+#design-editor.left.collapsed{transform:translateX(calc(-100% + 64px))}
+.de-head{display:flex;align-items:center;gap:10px;padding:24px 26px 14px}
+.de-head h2{font-size:34px;font-weight:900;flex:1}
+.de-ic{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.08);font-size:22px;display:grid;place-items:center}
+.de-ic:hover{background:rgba(255,255,255,.18)}
+.de-status{margin:0 26px 8px;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.06);font-size:18px;line-height:1.5;color:rgba(255,255,255,.75)}
+.de-status b{color:#FFDA65}
+.de-body{flex:1;overflow:auto;padding:4px 26px 20px}
+.de-body::-webkit-scrollbar{width:10px}.de-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:8px}
+.de-sec{font-size:22px;font-weight:900;margin:22px 0 10px;color:#FFDA65;display:flex;align-items:center;gap:10px}
+.de-sec::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.12)}
+.de-row{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:19px}
+.de-row>label{width:150px;flex:none;color:rgba(255,255,255,.7);font-weight:700}
+.de-row input[type=range]{flex:1;accent-color:#FFDA65;width:auto;height:30px}
+.de-row .val{width:76px;text-align:right;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.de-row input[type=text],.de-row input[type=password],.de-row select{flex:1;min-width:0;height:50px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;padding:0 14px;font-size:19px;font-family:inherit;outline:none}
+.de-row select option{background:#1b1b2a}
+.de-row input:focus,.de-row select:focus{border-color:#FFDA65}
+.de-row input[type=color]{width:60px;height:46px;border:0;background:none;padding:0;cursor:pointer}
+.de-btn{height:50px;padding:0 18px;border-radius:12px;background:rgba(255,255,255,.1);font-size:18px;font-weight:800;color:#fff}
+.de-btn:hover{background:rgba(255,255,255,.2)}
+.de-btn.y{background:#FFDA65;color:#111}
+.de-btn.r{background:rgba(255,71,126,.25);color:#ffc2d3}
+.de-tog{display:flex;gap:6px;flex:1}
+.de-tog button{flex:1;height:48px;border-radius:12px;background:rgba(255,255,255,.07);font-size:18px;font-weight:800;color:rgba(255,255,255,.7)}
+.de-tog button.on{background:#FFDA65;color:#111}
+.de-note{font-size:16px;color:rgba(255,255,255,.5);line-height:1.5;margin:6px 0}
+.de-foot{display:flex;gap:10px;padding:16px 26px 24px;border-top:1px solid rgba(255,255,255,.1)}
+.de-foot button{flex:1;height:64px;border-radius:16px;font-size:22px;font-weight:900}
+.de-save{background:#FFDA65;color:#111}
+.de-cancel{background:rgba(255,255,255,.1);color:#fff}
+.de-reset{background:rgba(255,255,255,.05);color:rgba(255,255,255,.75)}
+.de-foot button:hover{filter:brightness(1.12)}
+.de-guide{position:absolute;left:0;right:0;top:60%;height:0;border-top:1px dashed rgba(255,218,101,.45);z-index:59;pointer-events:none}
+.de-guide::after{content:"사진 60% / 제목 영역 40%";position:absolute;left:24px;top:6px;font:700 16px Pretendard;color:rgba(255,218,101,.8)}

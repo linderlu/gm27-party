@@ -168,6 +168,8 @@ const Sound = (() => {
     point() { noise(0, 0.25, { ft: 'lowpass', f: 2500, gain: 0.4 }); osc(90, 0, 0.45, { gain: 0.55, to: 45 }); osc(523, 0.02, 0.4, { type: 'square', gain: 0.08 }); osc(659, 0.02, 0.4, { type: 'square', gain: 0.06 }); },
     drumroll(dur = 1.6) { for (let t = 0; t < dur; t += 0.045) noise(t, 0.06, { ft: 'bandpass', f: 1800, q: 0.6, gain: 0.05 + 0.25 * (t / dur) }); noise(dur, 0.5, { ft: 'lowpass', f: 800, gain: 0.45 }); osc(70, dur, 0.5, { gain: 0.5, to: 40 }); },
     fanfare() { [[523, 0, 0.13], [523, 0.15, 0.13], [523, 0.3, 0.13], [698, 0.45, 0.55], [880, 1.02, 0.2], [698, 1.24, 0.16], [880, 1.42, 1]].forEach(([f, t, d]) => { osc(f, t, d, { type: 'sawtooth', gain: 0.12 }); osc(f * 1.5, t, d, { type: 'square', gain: 0.04 }); osc(f / 2, t, d, { type: 'triangle', gain: 0.12 }); }); [523, 659, 784, 1047].forEach(f => osc(f, 1.42, 1.3, { type: 'triangle', gain: 0.09 })); },
+    shutter() { noise(0, 0.045, { ft: 'highpass', f: 3500, gain: 0.5, a: 0.002 }); noise(0.085, 0.06, { ft: 'highpass', f: 2500, gain: 0.4, a: 0.002 }); osc(120, 0.085, 0.12, { gain: 0.35, to: 60 }); },
+    pop() { osc(660, 0, 0.09, { type: 'triangle', gain: 0.2, to: 1320 }); osc(1320, 0.08, 0.16, { type: 'square', gain: 0.08 }); },
     coin() { osc(988, 0, 0.08, { type: 'square', gain: 0.1 }); osc(1319, 0.07, 0.25, { type: 'square', gain: 0.1 }); },
     roll() { osc(700 + Math.random() * 500, 0, 0.05, { type: 'square', gain: 0.08 }); }
   };
@@ -419,6 +421,7 @@ function exportSet(key, fmt) {
 }
 
 /* ---------------- 화면 관리 ---------------- */
+const titleText = n => { const d = window.GM27DesignStore && window.GM27DesignStore.get(); return d ? (n === 1 ? d.title.text1 : d.title.text2) : (n === 1 ? S.settings.title1 : S.settings.title2); };
 const GAMES = [
   { key: 'g01', num: '01', name: '네 글자 이어 말하기', desc: '앞 두 글자를 보고 뒷말을 완성!', color: '#FFD43B' },
   { key: 'g02', num: '02', name: '몸으로 말해요', desc: '말은 금지! 온몸으로 설명하기', color: '#FF477E' },
@@ -445,6 +448,7 @@ function go(name, arg) {
   $('#overlay').innerHTML = ''; $('#fx').innerHTML = '';
   const scr = SCREENS[name](arg);
   current = scr; currentName = name;
+  document.body.dataset.screen = name;
   const host = $('#screen'); host.innerHTML = ''; scr.el.classList.add('fadein'); host.appendChild(scr.el);
   scr.el.addEventListener('click', ev => {
     const b = ev.target.closest('[data-a]'); if (!b || !scr.act) return;
@@ -462,6 +466,14 @@ function transitionTo(name) {
   $('#stage').appendChild(tr);
   setTimeout(() => go(name), 470);
   setTimeout(() => { tr.remove(); transitioning = false; }, 1000);
+}
+/* 첫 화면 → 게임 선택: 카메라 셔터 플래시 후 예능 분위기로 반전 */
+function shutterTo(name) {
+  if (transitioning) return; transitioning = true;
+  Sound.play('shutter');
+  const f = el('<div class="shutter"></div>'); $('#stage').appendChild(f);
+  setTimeout(() => { go(name); current && current.el.classList.add('menu-pop'); Sound.play('pop'); }, 130);
+  setTimeout(() => { f.remove(); transitioning = false; }, 700);
 }
 function renderHints() {
   const box = $('#hints');
@@ -506,6 +518,11 @@ function applyPhoto(root) {
   img.style.filter = `${p.gray ? 'grayscale(1) contrast(1.06)' : ''} brightness(${p.brightness})`;
 }
 function OpeningScreen() {
+  if (window.GM27Opening && window.GM27DesignStore) {
+    const op = window.GM27Opening.create({ onStart: () => start() });
+    const start = () => { if (window.GM27DesignEditor && window.GM27DesignEditor.isOpen()) return; Sound.unlock(); shutterTo('menu'); };
+    return { el: op.el, op, keys: { space: start, enter: start }, hints: [], cleanup: () => { op.destroy && op.destroy(); } };
+  }
   const s = S.settings;
   const e = el(`<div class="screen opening">
     <div class="op-photo"><img alt=""></div><div class="op-fallback"></div>
@@ -525,7 +542,7 @@ function OpeningScreen() {
  * ========================================================= */
 function MenuScreen() {
   const e = el(`<div class="screen bg-retro scanlines menu">
-    <div class="menu-head"><div class="gm">${esc(S.settings.title1)}</div><h1>오늘은 <em>뭐하고</em> 놀까?</h1></div>
+    <div class="menu-head"><div class="gm">${esc(titleText(1))}</div><h1>오늘은 <em>뭐하고</em> 놀까?</h1></div>
     <div class="cards">${GAMES.map(g => `<button class="card" data-a="launch" data-g="${g.key}" style="--c:${g.color}"><span class="num">${g.num}</span><div class="ico">${ICONS[g.key]}</div><h2>${g.name}</h2><p>${g.desc}</p></button>`).join('')}</div>
     <div class="menu-foot"><button class="btn ghost" data-a="home">처음으로</button><button class="btn blue" data-a="team">팀 설정</button><button class="btn pink" data-a="score">점수판 <kbd>S</kbd></button><button class="btn yellow" data-a="random">🎲 랜덤 게임</button></div></div>`);
   let rolling = false;
@@ -1136,7 +1153,7 @@ function Awards() {
   const order = []; groups.forEach((gr, i) => { if (i === 0) order.push(gr); else if (i % 2 === 1) order.unshift(gr); else order.push(gr); });
   const reveal = groups.slice().reverse(); let step = 0, busy = false;
   const e = el(`<div class="screen awards"><div class="aw-beam l"></div><div class="aw-beam r"></div>
-    <div class="aw-head"><div class="gm">${esc(S.settings.title1)} · ${esc(S.settings.title2)}</div><h1>🏆 최종 결과 발표</h1></div>
+    <div class="aw-head"><div class="gm">${esc(titleText(1))} · ${esc(titleText(2))}</div><h1>🏆 최종 결과 발표</h1></div>
     <div class="aw-status">꼴등부터 차례로 공개합니다! <b style="color:var(--yellow)">Space</b></div>
     <div class="aw-list">${order.map(gr => `<div class="aw-col mystery ${gr.i === 0 ? 'first' : ''}" data-i="${gr.i}" style="--tc:${gr.teams[0].color};width:${300 + 150 * (gr.teams.length - 1)}px">
       <div class="who">${gr.i === 0 ? '<div class="crown">👑</div>' : ''}<div class="tn">${gr.teams.map(t => `<span style="color:${gr.i === 0 ? 'var(--yellow)' : t.color}">${esc(t.name)}</span>`).join('<br>')}</div><div class="ts">${gr.score}점</div></div>
@@ -1262,49 +1279,12 @@ function openSettings(tab = 'photo', setKey) {
   show(cur);
 }
 function tabPhoto() {
-  const p = S.settings.photo, s = S.settings;
-  const box = el(`<div><div class="grid2"><div>
-      <div class="preview"><img alt=""><div class="pv-grad"></div><div class="pv-t"><i class="pv1"></i><span class="pv2"></span></div></div>
-      <div class="row"><button class="btn sm yellow" data-p="upload">📷 사진 업로드</button><button class="btn sm ghost" data-p="reset">원본 사진으로 초기화</button></div>
-      <div class="note">JPG · JPEG · PNG · WEBP 지원. 업로드한 사진과 설정은 브라우저(IndexedDB)에 저장되어 새로고침하거나 다시 실행해도 유지됩니다. 기본 사진은 <b>assets/group-photo.jpg</b> 입니다.</div>
-    </div><div>
-      <div class="row"><label class="lbl">가로 위치</label><input type="range" min="0" max="100" value="${p.x}" data-r="x"></div>
-      <div class="row"><label class="lbl">세로 위치</label><input type="range" min="0" max="100" value="${p.y}" data-r="y"></div>
-      <div class="row"><label class="lbl">확대 비율</label><input type="range" min="100" max="250" value="${Math.round(p.zoom * 100)}" data-r="zoom"></div>
-      <div class="row"><label class="lbl">밝기</label><input type="range" min="30" max="140" value="${Math.round(p.brightness * 100)}" data-r="brightness"></div>
-      <div class="row"><label class="lbl">흑백 감성</label><label class="chk"><input type="checkbox" data-r="gray" ${p.gray ? 'checked' : ''}> 흑백 필터 적용</label></div>
-      <div class="sec">타이틀 문구</div>
-      <div class="row"><label class="lbl">윗줄 (노란색)</label><input class="inp" style="flex:1" data-tt="title1" value="${esc(s.title1)}" maxlength="20"></div>
-      <div class="row"><label class="lbl">아랫줄 (흰색)</label><input class="inp" style="flex:1" data-tt="title2" value="${esc(s.title2)}" maxlength="24"></div>
-    </div></div></div>`);
-  const img = $('.preview img', box);
-  function upd() {
-    img.src = photoURL(); img.style.objectPosition = `${p.x}% ${p.y}%`; img.style.transform = `scale(${p.zoom})`;
-    img.style.filter = `${p.gray ? 'grayscale(1) contrast(1.06)' : ''} brightness(${p.brightness})`;
-    $('.pv1', box).textContent = s.title1; $('.pv2', box).textContent = s.title2;
-  }
-  img.onerror = () => { img.style.opacity = 0; box.querySelector('.preview').dataset.empty = '1'; }; img.onload = () => { img.style.opacity = 1; delete box.querySelector('.preview').dataset.empty; };
-  box.addEventListener('input', ev => {
-    const r = ev.target.dataset.r, tt = ev.target.dataset.tt;
-    if (r) { if (r === 'gray') p.gray = ev.target.checked; else if (r === 'zoom' || r === 'brightness') p[r] = ev.target.value / 100; else p[r] = +ev.target.value; save(); upd(); }
-    if (tt) { s[tt] = ev.target.value; save(); upd(); }
-  });
-  box.addEventListener('click', async ev => {
-    const b = ev.target.closest('[data-p]'); if (!b) return;
-    if (b.dataset.p === 'upload') {
-      const f = await pickFile('.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp'); if (!f) return;
-      if (!/\.(jpe?g|png|webp)$/i.test(f.name) && !/image\/(jpeg|png|webp)/.test(f.type)) { toast('JPG, PNG, WEBP 사진만 사용할 수 있어요', true); return; }
-      try { const url = await resizeImage(f, 2560); const ok = await PhotoDB.set('photo', url); customPhoto = url; upd(); toast(ok ? '사진을 저장했어요' : '사진을 적용했지만 저장에 실패했어요', !ok); }
-      catch (e) { toast('사진을 읽을 수 없어요', true); }
-    }
-    if (b.dataset.p === 'reset') {
-      if (!(await confirmBox('원본 사진으로 초기화할까요?', '업로드한 사진과 위치·확대·밝기 설정이 기본값으로 돌아갑니다.', '초기화'))) return;
-      await PhotoDB.del('photo'); customPhoto = null; Object.assign(p, defaultState().settings.photo); save();
-      $$('[data-r]', box).forEach(i => { const k = i.dataset.r; if (k === 'gray') i.checked = p.gray; else i.value = (k === 'zoom' || k === 'brightness') ? Math.round(p[k] * 100) : p[k]; });
-      upd(); toast('원본 사진으로 되돌렸어요');
-    }
-  });
-  upd();
+  const box = el(`<div>
+    <div class="sec">첫 화면 디자인</div>
+    <div class="note" style="font-size:24px;line-height:1.6">배경사진 업로드·위치·밝기, 타이틀 문구·폰트·색, 버튼, 애니메이션은 <b style="color:var(--yellow)">디자인 편집기</b>에서 실시간으로 바꿀 수 있어요.<br>어느 화면에서든 <kbd>D</kbd> 키를 누르면 열립니다.</div>
+    <div class="row" style="margin-top:24px"><button class="btn yellow" data-p="open">🎨 디자인 편집기 열기 <kbd>D</kbd></button></div>
+    <div class="note" style="margin-top:20px">배포 사이트에서 관리자 비밀번호로 저장하면 다른 컴퓨터에서도 같은 디자인이 열립니다. 로컬(파일 더블클릭) 실행에서는 이 브라우저에만 저장돼요.</div></div>`);
+  box.addEventListener('click', ev => { if (ev.target.closest('[data-p="open"]')) { const m = modalStack.find(x => x.isSettings); if (m) m.close(); openDesignEditor(); } });
   return box;
 }
 function resizeImage(file, max) {
@@ -1417,7 +1397,8 @@ function tabBackup() {
     if (k === 'backup') {
       const photo = await PhotoDB.get('photo');
       const d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-      download(`GM27_백업_${stamp}.json`, JSON.stringify({ app: 'GM27-PARTY', version: 1, exportedAt: d.toISOString(), state: S, photo: photo || null }));
+      const design = window.GM27DesignStore ? await window.GM27DesignStore.exportAll() : null;
+      download(`GM27_백업_${stamp}.json`, JSON.stringify({ app: 'GM27-PARTY', version: 2, exportedAt: d.toISOString(), state: S, photo: photo || null, design }));
       toast('백업 파일을 저장했어요');
     }
     if (k === 'restore') {
@@ -1428,6 +1409,7 @@ function tabBackup() {
         if (!(await confirmBox('백업으로 복원할까요?', '현재 데이터가 백업 파일 내용으로 바뀝니다.', '복원'))) return;
         S = deepMerge(defaultState(), data.state); save(true);
         if (data.photo) await PhotoDB.set('photo', data.photo); else await PhotoDB.del('photo');
+        if (data.design && window.GM27DesignStore) await window.GM27DesignStore.importAll(data.design);
         toast('복원 완료! 다시 불러옵니다'); setTimeout(() => location.reload(), 700);
       } catch (e) { toast('백업 파일을 읽을 수 없어요', true); }
     }
@@ -1436,7 +1418,8 @@ function tabBackup() {
     if (k === 'picks' && await confirmBox('지목 기록을 초기화할까요?', '', '초기화')) { S.picks = {}; S.pickLog = []; save(); toast('초기화했어요'); }
     if (k === 'all' && await confirmBox('정말 전체 설정을 초기화할까요?', '사진·팀·점수·직접 추가한 문제가 모두 삭제되며 되돌릴 수 없어요.', '전체 초기화')) {
       try { localStorage.removeItem(KEY); } catch (e) {}
-      await PhotoDB.del('photo'); S = defaultState(); save(true); location.reload();
+      await PhotoDB.del('photo'); if (window.GM27DesignStore) await window.GM27DesignStore.resetAll();
+      S = defaultState(); save(true); location.reload();
     }
   });
   return box;
@@ -1463,7 +1446,7 @@ document.addEventListener('fullscreenchange', () => {
   /* 전체화면 중 ESC는 브라우저가 먼저 처리하므로 keydown이 오지 않을 수 있다 → 같은 동작 수행 */
   if (!isFs() && !selfFs) { const m = topModal(); if (m) m.close(); else if (currentName !== 'menu' && currentName !== 'opening') go('menu'); }
 });
-const CODE = { Space: 'space', Enter: 'enter', NumpadEnter: 'enter', ArrowLeft: 'left', ArrowRight: 'right', KeyO: 'o', KeyX: 'x', KeyP: 'p', Escape: 'esc', KeyF: 'f', KeyM: 'm', KeyS: 's', KeyH: 'h', KeyG: 'g' };
+const CODE = { Space: 'space', Enter: 'enter', NumpadEnter: 'enter', ArrowLeft: 'left', ArrowRight: 'right', KeyO: 'o', KeyX: 'x', KeyP: 'p', Escape: 'esc', KeyF: 'f', KeyM: 'm', KeyS: 's', KeyH: 'h', KeyG: 'g', KeyD: 'd' };
 for (let i = 1; i <= 6; i++) { CODE['Digit' + i] = String(i); CODE['Numpad' + i] = String(i); }
 const isTyping = t => t && (t.tagName === 'INPUT' && !['checkbox', 'range', 'color', 'button'].includes(t.type) || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
 document.addEventListener('keydown', e => {
@@ -1479,8 +1462,10 @@ document.addEventListener('keydown', e => {
     if (k === 'esc') m.close(); else if (k === 's' && m.isScore) m.close(); else if (k === 'f') toggleFs(); else if (k === 'm') toggleMute();
     return;
   }
+  if (window.GM27DesignEditor && window.GM27DesignEditor.isOpen()) { if (k === 'esc') window.GM27DesignEditor.requestClose(); return; }
   if (cdActive && !['f', 'm'].includes(k)) return;
   if (transitioning) return;
+  if (k === 'd') return openDesignEditor();
   if (k === 'f') return toggleFs();
   if (k === 'm') return toggleMute();
   if (k === 's') { Sound.play('click'); return openScoreboard(); }
@@ -1492,6 +1477,15 @@ document.addEventListener('pointerdown', () => Sound.unlock(), { capture: true }
 document.addEventListener('click', e => { if (e.target.closest('.btn,.card,.hud-btn,.g-back')) Sound.unlock(); }, { capture: true });
 /* 버튼 클릭 후 포커스가 남아 Space/Enter가 버튼을 다시 누르는 것을 방지 */
 document.addEventListener('mouseup', e => { const b = e.target.closest('button'); if (b) setTimeout(() => b.blur(), 0); });
+
+function openDesignEditor() {
+  if (!window.GM27DesignEditor) return;
+  if (currentName !== 'opening') go('opening');
+  if (current && current.op) { Sound.play('click'); window.GM27DesignEditor.open(current.op); }
+}
+/* 첫 화면에서는 HUD를 숨기고, 마우스를 움직일 때만 잠깐 보여준다 */
+let peekT = null;
+document.addEventListener('mousemove', () => { if (currentName !== 'opening') return; document.body.classList.add('hud-peek'); clearTimeout(peekT); peekT = setTimeout(() => document.body.classList.remove('hud-peek'), 2500); });
 
 /* HUD */
 $('#hudFs').onclick = () => { Sound.play('click'); toggleFs(); };
@@ -1508,8 +1502,15 @@ async function boot() {
   ['fourWords', 'charades', 'consonant', 'music', 'lyrics', 'friends', 'fiveSeconds'].forEach(getItems);
   console.info('[GM27] 데이터 검증', JSON.stringify(REPORT));
   try { const p = await PhotoDB.get('photo'); if (p) customPhoto = p; } catch (e) {}
+  if (window.GM27DesignStore) { try { await window.GM27DesignStore.init(); } catch (e) { console.warn(e); } }
   go('opening');
 }
-window.GM27 = { get state() { return S; }, REPORT, getItems, toChosung, go };
+window.GM27 = {
+  get state() { return S; }, REPORT, getItems, toChosung, go,
+  get current() { return currentName; },
+  ui: { toast, confirm: confirmBox, sound: n => Sound.play(n) },
+  openDesignEditor,
+  onDesignSaved: () => { renderHints(); }
+};
 boot();
 })();
